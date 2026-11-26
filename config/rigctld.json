@@ -1,15 +1,15 @@
 [
   {
-    "id": 1,
-    "model": 1020,
+    "id": 0,
+    "model": 1,
     "device": "/dev/ttyUSB0",
     "baudrate": 19200,
     "port": 4500
   },
   {
-    "id": 2,
+    "id": 1,
     "model": 1,
-    "device": "dummy",
+    "device": "/dev/ttyUSB1",
     "baudrate": 9600,
     "port": 4501
   }

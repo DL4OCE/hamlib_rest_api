@@ -74,7 +74,7 @@ func IsRigctldInstanceRunning(trxID int) bool {
 
 func HandleStartRigctld(w http.ResponseWriter, r *http.Request) {
 	trxID, err := strconv.Atoi(r.PathValue("trx_id"))
-	if err != nil || trxID <= 0 {
+	if err != nil || trxID < 0 {
 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid TRX ID"})
 		return
 	}
@@ -100,7 +100,7 @@ func HandleStartRigctld(w http.ResponseWriter, r *http.Request) {
 
 func HandleStopRigctld(w http.ResponseWriter, r *http.Request) {
 	trxID, err := strconv.Atoi(r.PathValue("trx_id"))
-	if err != nil || trxID <= 0 {
+	if err != nil || trxID < 0 {
 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid TRX ID"})
 		return
 	}
@@ -118,35 +118,6 @@ func HandleStopRigctld(w http.ResponseWriter, r *http.Request) {
 
 	common.WriteJSON(w, http.StatusOK, map[string]string{"status": "success", "message": serviceName + " stopped"})
 }
-
-// func HandleListRigs(w http.ResponseWriter, r *http.Request) {
-// jsonPath := "/etc/hamlib_rest_api/rigctld.json"
-// file, err := os.ReadFile(jsonPath)
-// if err != nil {
-// 	common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "Failed to read config"})
-// 	return
-// }
-
-// var trxs []TransceiverConfig
-// if err := json.Unmarshal(file, &trxs); err != nil {
-// 	common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "Failed to parse config"})
-// 	return
-// }
-
-// 	for i := range trxs {
-// 		if IsRigctldInstanceRunning(trxs[i].ID) {
-// 			trxs[i].ServiceStatus = "running"
-// 		} else {
-// 			trxs[i].ServiceStatus = "stopped"
-// 		}
-// 	}
-
-// 	if trxs == nil {
-// 		trxs = []TransceiverConfig{}
-// 	}
-
-// 	WriteJSON(w, http.StatusOK, trxs)
-// }
 
 func HandleListRigs(w http.ResponseWriter, r *http.Request) {
 	jsonPath := "/etc/hamlib_rest_api/rigctld.json"

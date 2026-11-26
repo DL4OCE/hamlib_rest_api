@@ -27,11 +27,11 @@
     </style>
 </head>
 <body>
-
-    <h1>
+    <h1>Hamlib REST API Manager</h1>
+    <h2>
         <span>transceivers (rigctld)</span>
         <span id="rig-version" class="version-badge">Loading...</span>
-    </h1>
+    </h2>
     <table>
         <thead>
             <tr>
@@ -88,50 +88,6 @@
                 document.getElementById('rot-version').textContent = 'v4.7.2';
             }
         }
-
-        // async function loadRigs() {
-        //     try {
-        //         const response = await fetch(`${API_BASE}/rigs`);
-        //         if (!response.ok) throw new Error('Network response was not ok');
-        //         const data = await response.json();
-                
-        //         const tbody = document.getElementById('rigs-tbody');
-        //         if (!tbody) return;
-        //         tbody.innerHTML = '';
-
-        //         if (!rigs || rigs.length === 0) {
-        //             tbody.innerHTML = '<tr><td colspan="6">No rigs configured.</td></tr>';
-        //             return;
-        //         }
-
-        //         rigs.forEach(rig => {
-        //             const isRunning = rig.status === "running";
-        //             const tr = document.createElement('tr');
-        //             tr.innerHTML = `
-        //                 <td>${rig.id}</td>
-        //                 <td>${rig.model}</td>
-        //                 <td><code>${rig.device}</code></td>
-        //                 <td>${rig.port}</td>
-        //                 <td>
-        //                     <span class="status ${isRunning ? 'running' : 'stopped'}">
-        //                         ${isRunning ? 'RUNNING' : 'STOPPED'}
-        //                     </span>
-        //                 </td>
-        //                 <td>
-        //                     <button class="btn-start" ${isRunning ? 'disabled' : ''} onclick="controlRig(${rig.id}, 'start-service')">Start</button>
-        //                     <button class="btn-stop" ${!isRunning ? 'disabled' : ''} onclick="controlRig(${rig.id}, 'stop-service')">Stop</button>
-        //                 </td>
-        //             `;
-        //             tbody.appendChild(tr);
-        //         });
-        //     } catch (error) {
-        //         console.error('Error fetching rigs:', error);
-        //         const tbody = document.getElementById('rigs-tbody');
-        //         if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="color:red;">Error loading data: ${error.message}</td></tr>`;
-        //     }
-        // }
-
-
 
         async function loadRigs() {
             try {
@@ -190,49 +146,6 @@
                 alert(`Verbindung zum API-Server fehlgeschlagen: ${error}`);
             }
         }
-
-        // async function loadRotators() {
-        //     try {
-        //         const response = await fetch(`${API_BASE}/rotators`);
-        //         if (!response.ok) throw new Error('Network response was not ok');
-        //         const rotators = await response.json();
-                
-        //         const tbody = document.querySelector('#rotator-table tbody');
-        //         if (!tbody) return;
-        //         tbody.innerHTML = '';
-
-        //         if (!rotators || rotators.length === 0) {
-        //             tbody.innerHTML = '<tr><td colspan="7">No rotators configured.</td></tr>';
-        //             return;
-        //         }
-
-        //         rotators.forEach(rot => {
-        //             const isRunning = rot.status === "running";
-        //             const tr = document.createElement('tr');
-        //             tr.innerHTML = `
-        //                 <td>${rot.id}</td>
-        //                 <td>${rot.model}</td>
-        //                 <td><code>${rot.device}</code></td>
-        //                 <td>${rot.port}</td>
-        //                 <td>${rot.baudrate ? rot.baudrate + ' bps' : 'N/A'}</td>
-        //                 <td>
-        //                     <span class="status ${isRunning ? 'running' : 'stopped'}">
-        //                         ${isRunning ? 'RUNNING' : 'STOPPED'}
-        //                     </span>
-        //                 </td>
-        //                 <td>
-        //                     <button class="btn-start" ${isRunning ? 'disabled' : ''} onclick="controlRotator(${rot.id}, 'start-service')">Start</button>
-        //                     <button class="btn-stop" ${!isRunning ? 'disabled' : ''} onclick="controlRotator(${rot.id}, 'stop-service')">Stop</button>
-        //                 </td>
-        //             `;
-        //             tbody.appendChild(tr);
-        //         });
-        //     } catch (error) {
-        //         console.error('Error fetching rotators:', error);
-        //         const tbody = document.querySelector('#rotator-table tbody');
-        //         if (tbody) tbody.innerHTML = `<tr><td colspan="7" style="color:red;">Error loading data: ${error.message}</td></tr>`;
-        //     }
-        // }
 
         async function loadRotators() {
             try {

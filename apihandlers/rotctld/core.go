@@ -14,27 +14,13 @@ import (
 	"time"
 )
 
-// // RotatorConfig holds the setup data for a single rotator daemon
-// type RotatorConfig struct {
-// 	ID       int    `json:"id"`
-// 	Model    int    `json:"model"`
-// 	Device   string `json:"device"`
-// 	Baudrate int    `json:"baudrate"`
-// 	Port     int    `json:"port"`
-// }
-
-// var (
-// 	activeRotators []RotatorConfig
-// 	rotConfigMu    sync.RWMutex
-// )
-
 type RotatorConfig struct {
 	ID            int    `json:"id"`
 	Model         int    `json:"model"`
 	Device        string `json:"device"`
 	Baudrate      int    `json:"baudrate"`
 	Port          int    `json:"port"`
-	ServiceStatus string `json:"status"` // Wird beim Laden des Zustands gesetzt
+	ServiceStatus string `json:"status"`
 }
 
 type RotatorListResponse struct {
@@ -61,18 +47,6 @@ func LoadRotatorConfig(filePath string) error {
 	return nil
 }
 
-// GetRotators returns a thread-safe copy of all configured rotators
-// func GetRotators() []RotatorConfig {
-// read list of rotators from file
-
-// rotConfigMu.RLock()
-// defer rotConfigMu.RUnlock()
-
-// dst := make([]RotatorConfig, len(activeRotators))
-// copy(dst, activeRotators)
-// return dst
-// }
-
 func GetRotctldVersion() string {
 	cmd := exec.Command("rotctld", "--version")
 	out, err := cmd.Output()
@@ -92,13 +66,11 @@ func GetRotctldVersion() string {
 func GetRotators() ([]RotatorConfig, error) {
 	jsonPath := "/etc/hamlib_rest_api/rotctld.json"
 
-	// 1. Datei lesen
 	file, err := os.ReadFile(jsonPath)
 	if err != nil {
 		return nil, err
 	}
 
-	// 2. Parsen
 	var rots []RotatorConfig
 	if err := json.Unmarshal(file, &rots); err != nil {
 		return nil, err
@@ -180,13 +152,6 @@ func PollRotctlDaemon(rotID int, command string) ([]string, error) {
 	return lines, nil
 }
 
-// WriteJSON is a reusable HTTP utility for sending standardized JSON payloads
-// func WriteJSON(w http.ResponseWriter, status int, v interface{}) {
-// 	w.Header().Set("Content-Type", "application/json")
-// 	w.WriteHeader(status)
-// 	json.NewEncoder(w).Encode(v)
-// }
-
 // HandleRawCommand targets the direct backend query endpoint: /rotator/{rotator_id}/command
 func HandleRawCommand(w http.ResponseWriter, r *http.Request) {
 	rotIDStr := r.PathValue("rotator_id")
@@ -227,7 +192,6 @@ func HandleRawCommand(w http.ResponseWriter, r *http.Request) {
 func HandleListRotators(w http.ResponseWriter, r *http.Request) {
 	jsonPath := "/etc/hamlib_rest_api/rotctld.json"
 
-	// 1. Read file directly on request
 	file, err := os.ReadFile(jsonPath)
 	if err != nil {
 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{

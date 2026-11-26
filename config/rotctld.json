@@ -1,13 +1,13 @@
 [
   {
-    "id": 1,
+    "id": 0,
     "model": 1,
     "device": "dummy",
     "port": 4600,
     "baudrate": 9600
   },
   { 
-    "id": 2,
+    "id": 1,
     "model": 1,
     "device": "dummy",
     "port": 4601,
