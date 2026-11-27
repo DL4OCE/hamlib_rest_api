@@ -1,221 +1,647 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hamlib REST API Manager</title>
     <style>
-        body { font-family: sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; background: #f5f5f5; }
-        h1, h2 { color: #333; margin-top: 30px; display: flex; align-items: center; justify-content: space-between; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06); border-radius: 8px; overflow: hidden; margin-bottom: 30px; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #edf2f7; }
-        th { background-color: #4A5568; color: white; font-weight: 600; }
-        tr:last-child td { border-bottom: none; }
-        code { background: #edf2f7; padding: 2px 6px; border-radius: 4px; font-family: monospace; }
-        .status { font-weight: bold; padding: 4px 8px; border-radius: 4px; display: inline-block; font-size: 0.85rem; }
-        .running { background: #C6F6D5; color: #22543D; }
-        .stopped { background: #FED7D7; color: #742A2A; }
-        button { padding: 6px 12px; cursor: pointer; border: none; border-radius: 4px; font-weight: bold; margin-right: 4px; transition: background 0.2s; }
-        .btn-start { background: #48BB78; color: white; }
-        .btn-start:hover:not(:disabled) { background: #38A169; }
-        .btn-stop { background: #E53E3E; color: white; }
-        .btn-stop:hover:not(:disabled) { background: #C53030; }
-        button:disabled { background: #E2E8F0; color: #A0AEC0; cursor: not-allowed; }
-        .btn-refresh { background: #3182ce; color: white; padding: 10px 20px; font-size: 16px; margin-top: 10px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .btn-refresh:hover { background: #2b6cb0; }        
-        .version-badge { font-size: 0.85rem; background: #718096; color: white; padding: 4px 8px; border-radius: 4px; font-family: monospace; font-weight: normal; }
+        body {
+            font-family: sans-serif;
+            max-width: 1180px;
+            margin: 32px auto;
+            padding: 0 16px;
+            background: #f5f5f5;
+            color: #2d3748;
+        }
+
+        h1,
+        h2 {
+            color: #333;
+            margin-top: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            background: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        th,
+        td {
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid #edf2f7;
+            vertical-align: middle;
+        }
+
+        th {
+            background-color: #4A5568;
+            color: white;
+            font-weight: 600;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .col-device {
+            min-width: 175px;
+            white-space: nowrap;
+        }
+
+        .col-baud {
+            width: 115px;
+            white-space: nowrap;
+        }
+
+        .col-port {
+            width: 85px;
+            white-space: nowrap;
+        }
+
+        .col-status {
+            width: 95px;
+            white-space: nowrap;
+        }
+
+        .col-actions {
+            white-space: nowrap;
+        }
+
+        .status {
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            font-size: 0.8rem;
+        }
+
+        .running {
+            background: #C6F6D5;
+            color: #22543D;
+        }
+
+        .stopped {
+            background: #FED7D7;
+            color: #742A2A;
+        }
+
+        button {
+            padding: 5px 10px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-right: 3px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+        }
+
+        .btn-save {
+            background: #2f855a;
+            color: white;
+        }
+
+        .btn-save:hover:not(:disabled) {
+            background: #276749;
+        }
+
+        .btn-reload {
+            background: #3182ce;
+            color: white;
+        }
+
+        .btn-reload:hover:not(:disabled) {
+            background: #2b6cb0;
+        }
+
+        .btn-start {
+            background: #48BB78;
+            color: white;
+        }
+
+        .btn-start:hover:not(:disabled) {
+            background: #38A169;
+        }
+
+        .btn-stop {
+            background: #E53E3E;
+            color: white;
+        }
+
+        .btn-stop:hover:not(:disabled) {
+            background: #C53030;
+        }
+
+        .btn-add {
+            background: #4A5568;
+            color: white;
+            padding: 8px 14px;
+        }
+
+        .btn-add:hover {
+            background: #2d3748;
+        }
+
+        .btn-del {
+            background: #edf2f7;
+            color: #742A2A;
+            padding: 5px 8px;
+            margin-right: 0;
+        }
+
+        .btn-del:hover {
+            background: #fed7d7;
+        }
+
+        button:disabled {
+            background: #E2E8F0;
+            color: #A0AEC0;
+            cursor: not-allowed;
+        }
+
+        .version-badge {
+            font-size: 0.85rem;
+            background: #718096;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-weight: normal;
+        }
+
+        select,
+        input[type="number"] {
+            width: 100%;
+            padding: 5px 7px;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            box-sizing: border-box;
+            background: #fff;
+            color: #2d3748;
+        }
+
+        input[readonly] {
+            background: #edf2f7;
+            color: #4a5568;
+            cursor: not-allowed;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+
+        .msg {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .footer-bar {
+            margin-top: 32px;
+            padding: 14px 18px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.85rem;
+            color: #4a5568;
+        }
+
+        .footer-sep {
+            color: #a0aec0;
+            margin: 0 6px;
+        }
+
+        .footer-bar a {
+            color: #2b6cb0;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer-bar a:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
+
 <body>
-    <h1>Hamlib REST API Manager</h1>
-    <h2>
-        <span>transceivers (rigctld)</span>
+    <h2>Hamlib REST API Manager</h2>
+
+    <h3>
+        <span>Transceivers (rigctld)</span>
         <span id="rig-version" class="version-badge">Loading...</span>
-    </h2>
+    </h3>
     <table>
         <thead>
             <tr>
-                <th>ID</th>
                 <th>Model</th>
-                <th>Device</th>
-                <th>Port</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th class="col-device">Device</th>
+                <th class="col-baud">Baudrate</th>
+                <th class="col-port" colspan="3">IP port</th>
+                <!--th class="col-status">status</th-->
+                <!--th class="col-actions">Actions</th-->
             </tr>
         </thead>
         <tbody id="rigs-tbody">
-            <tr><td colspan="6">Loading transceivers...</td></tr>
+            <tr>
+                <td colspan="6">Loading transceivers...</td>
+            </tr>
         </tbody>
     </table>
+    <div class="toolbar">
+        <button class="btn-add" onclick="addInstance('rig')">+ Add Rig</button>
+        <span id="rig-msg" class="msg"></span>
+    </div>
 
-    <h2>
-        <span>rotators (rotctld)</span>
+    <h3>
+        <span>Rotators (rotctld)</span>
         <span id="rot-version" class="version-badge">Loading...</span>
-    </h2>
-    <table id="rotator-table">
+    </h3>
+    <table>
         <thead>
             <tr>
-                <th>ID</th>
                 <th>Model</th>
-                <th>Device</th>
-                <th>Port</th>
-                <th>Baudrate</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th class="col-device">Device</th>
+                <th class="col-baud">Baudrate</th>
+                <th class="col-port" colspan="3">IP port</th>
+                <!--th class="col-status">status</th-->
+                <!--th class="col-actions">Actions</th-->
             </tr>
         </thead>
-        <tbody>
-            <tr><td colspan="7">Loading rotators...</td></tr>
+        <tbody id="rots-tbody">
+            <tr>
+                <td colspan="6">Loading rotators...</td>
+            </tr>
         </tbody>
     </table>
-
-    <button class="btn-refresh" onclick="refreshAll()">🔄 Refresh Status</button>
+    <div class="toolbar">
+        <button class="btn-add" onclick="addInstance('rot')">+ Add Rotator</button>
+        <span id="rot-msg" class="msg"></span>
+    </div>
 
     <script>
         const API_BASE = '/api/v1';
+        const BAUDRATES = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
+
+        const state = {
+            meta: { rig_models: [], rot_models: [], devices: [] },
+            rig: { rows: [], savedById: {}, liveById: {} },
+            rot: { rows: [], savedById: {}, liveById: {} }
+        };
+
+        function defaultPort(kind, id) {
+            return kind === 'rig' ? 4500 + id : 4600 + id;
+        }
+
+        function nextFreeId(kind) {
+            const used = new Set(state[kind].rows.map(r => Number(r.id)));
+            let candidate = 0;
+            while (used.has(candidate)) {
+                candidate++;
+            }
+            return candidate;
+        }
+
+        function normalizeEntry(kind, r) {
+            const id = Number(r.id);
+            return {
+                id: id,
+                model: Number(r.model || 1),
+                device: r.device || 'dummy',
+                baudrate: Number(r.baudrate || (kind === 'rig' ? 19200 : 9600)),
+                port: defaultPort(kind, id)
+            };
+        }
+
+        function nextBaudrate(current, direction) {
+            const val = Number(current) || 9600;
+            if (direction > 0) {
+                const higher = BAUDRATES.find(b => b > val);
+                return higher !== undefined ? higher : BAUDRATES[BAUDRATES.length - 1];
+            }
+            for (let i = BAUDRATES.length - 1; i >= 0; i--) {
+                if (BAUDRATES[i] < val) return BAUDRATES[i];
+            }
+            return BAUDRATES[0];
+        }
+
+        function handleBaudInput(inputEl, kind, idx) {
+            const prev = Number(inputEl.dataset.prevBaud || state[kind].rows[idx].baudrate || 9600);
+            const cur = Number(inputEl.value);
+            if (cur === prev) return;
+            const dir = cur > prev ? 1 : -1;
+            const snapped = BAUDRATES.includes(cur) ? cur : nextBaudrate(prev, dir);
+            inputEl.value = snapped;
+            inputEl.dataset.prevBaud = snapped;
+            updateField(kind, idx, 'baudrate', snapped);
+        }
+
+        function isDirty(kind, idx) {
+            const cur = state[kind].rows[idx];
+            if (!cur) return false;
+            const orig = state[kind].savedById[cur.id];
+            if (!orig) return true;
+            return cur.model !== orig.model ||
+                cur.device !== orig.device ||
+                cur.baudrate !== orig.baudrate ||
+                cur.port !== orig.port;
+        }
+
+        function setMsg(kind, text, isError) {
+            const el = document.getElementById(kind === 'rig' ? 'rig-msg' : 'rot-msg');
+            el.style.color = isError ? '#742A2A' : '#22543D';
+            el.textContent = text;
+        }
+
+        async function loadMeta() {
+            try {
+                const res = await fetch(`${API_BASE}/configui/meta`);
+                if (res.ok) state.meta = await res.json();
+            } catch (_) { }
+        }
 
         async function loadSysInfo() {
             try {
-                const response = await fetch(`http://localhost:8080/api/v1/devices`); //fetch(`${API_BASE}/devices`);
-                if (!response.ok) throw new Error('Not found');
-                const data = await response.json();
-                
+                const res = await fetch(`${API_BASE}/devices`);
+                if (!res.ok) throw new Error();
+                const data = await res.json();
                 document.getElementById('rig-version').textContent = `v${data.rigctld_version}`;
                 document.getElementById('rot-version').textContent = `v${data.rotctld_version}`;
-            } catch (error) {
-                console.warn('Sysinfo API konnte nicht geladen werden:', error);
+            } catch (_) {
                 document.getElementById('rig-version').textContent = 'v4.7.2';
                 document.getElementById('rot-version').textContent = 'v4.7.2';
             }
         }
 
-        async function loadRigs() {
+        async function syncKind(kind) {
+            const isRig = kind === 'rig';
+            const cfgUrl = isRig ? `${API_BASE}/configui/rig` : `${API_BASE}/configui/rot`;
+            const liveUrl = isRig ? `${API_BASE}/rigs` : `${API_BASE}/rotators`;
+
             try {
-                const response = await fetch(`${API_BASE}/rigs`);
-                if (!response.ok) throw new Error('Network response was not ok');
-                const data = await response.json();
-                
-                // WICHTIG: Das Array aus dem Wrapper-Objekt holen!
-                const rigs = data.rigs || [];
-                
-                const tbody = document.getElementById('rigs-tbody');
-                if (!tbody) return;
-                tbody.innerHTML = '';
-
-                if (rigs.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6">No rigs configured.</td></tr>';
-                    return;
+                const [cfgRes, liveRes] = await Promise.all([fetch(cfgUrl), fetch(liveUrl)]);
+                if (cfgRes.ok) {
+                    const cfgData = await cfgRes.json();
+                    const norm = (cfgData || []).map(r => normalizeEntry(kind, r)).sort((a, b) => a.id - b.id);
+                    state[kind].rows = norm.map(x => ({ ...x }));
+                    const savedMap = {};
+                    norm.forEach(x => { savedMap[x.id] = { ...x }; });
+                    state[kind].savedById = savedMap;
                 }
+                if (liveRes.ok) {
+                    const liveData = await liveRes.json();
+                    const arr = isRig ? (liveData.rigs || []) : (liveData.rotators || []);
+                    const map = {};
+                    arr.forEach(item => { map[item.id] = item; });
+                    state[kind].liveById = map;
+                }
+            } catch (e) {
+                console.error(e);
+            }
+            renderKind(kind);
+        }
 
-                rigs.forEach(rig => {
-                    const isRunning = rig.status === "running";
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td>${rig.id}</td>
-                        <td>${rig.model}</td>
-                        <td><code>${rig.device}</code></td>
-                        <td>${rig.port}</td>
-                        <td>
-                            <span class="status ${isRunning ? 'running' : 'stopped'}">
-                                ${isRunning ? 'RUNNING' : 'STOPPED'}
-                            </span>
-                        </td>
-                        <td>
-                            <button class="btn-start" ${isRunning ? 'disabled' : ''} onclick="controlRig(${rig.id}, 'start-service')">Start</button>
-                            <button class="btn-stop" ${!isRunning ? 'disabled' : ''} onclick="controlRig(${rig.id}, 'stop-service')">Stop</button>
-                        </td>
-                    `;
-                    tbody.appendChild(tr);
+        async function refreshLiveStatus(kind) {
+            const isRig = kind === 'rig';
+            const liveUrl = isRig ? `${API_BASE}/rigs` : `${API_BASE}/rotators`;
+            try {
+                const liveRes = await fetch(liveUrl);
+                if (!liveRes.ok) return;
+                const liveData = await liveRes.json();
+                const arr = isRig ? (liveData.rigs || []) : (liveData.rotators || []);
+                const map = {};
+                arr.forEach(item => { map[item.id] = item; });
+                state[kind].liveById = map;
+
+                state[kind].rows.forEach(row => {
+                    const live = map[row.id] || {};
+                    const isRunning = live.status === 'running';
+                    const badge = document.getElementById(`status-${kind}-${row.id}`);
+                    const startBtn = document.getElementById(`start-${kind}-${row.id}`);
+                    const stopBtn = document.getElementById(`stop-${kind}-${row.id}`);
+                    if (badge) {
+                        badge.className = `status ${isRunning ? 'running' : 'stopped'}`;
+                        badge.textContent = isRunning ? 'RUNNING' : 'STOPPED';
+                    }
+                    if (startBtn) startBtn.disabled = isRunning;
+                    if (stopBtn) stopBtn.disabled = !isRunning;
                 });
-            } catch (error) {
-                console.error('Error fetching rigs:', error);
-                const tbody = document.getElementById('rigs-tbody');
-                if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="color:red;">Error loading data: ${error.message}</td></tr>`;
+            } catch (_) { }
+        }
+
+        function renderKind(kind) {
+            const isRig = kind === 'rig';
+            const tbody = document.getElementById(isRig ? 'rigs-tbody' : 'rots-tbody');
+            const models = isRig ? (state.meta.rig_models || []) : (state.meta.rot_models || []);
+            const rows = state[kind].rows;
+            const liveById = state[kind].liveById;
+
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="6">No entries configured.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            rows.forEach((row, idx) => {
+                const live = liveById[row.id] || {};
+                const isRunning = live.status === 'running';
+                const dirty = isDirty(kind, idx);
+
+                const modelOpts = models.map(m =>
+                    `<option value="${m.id}" ${Number(row.model) === Number(m.id) ? 'selected' : ''}>${m.mfg} ${m.model} (${m.id})</option>`
+                ).join('');
+
+                const devSet = new Set(state.meta.devices || []);
+                if (row.device) devSet.add(row.device);
+                const devOpts = Array.from(devSet).map(d =>
+                    `<option value="${d}" ${row.device === d ? 'selected' : ''}>${d}</option>`
+                ).join('');
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <select onchange="updateField('${kind}', ${idx}, 'model', Number(this.value))">
+                            ${modelOpts || `<option value="${row.model}">${row.model}</option>`}
+                        </select>
+                    </td>
+                    <td class="col-device">
+                        <select onchange="updateField('${kind}', ${idx}, 'device', this.value)">
+                            ${devOpts || `<option value="${row.device}">${row.device}</option>`}
+                        </select>
+                    </td>
+                    <td class="col-baud">
+                        <input type="number" value="${row.baudrate}" data-prev-baud="${row.baudrate}"
+                               oninput="handleBaudInput(this, '${kind}', ${idx})"
+                               onchange="handleBaudInput(this, '${kind}', ${idx})" />
+                    </td>
+                    <td class="col-port"><input type="number" value="${row.port}" readonly /></td>
+                    <td class="col-status">
+                        <span id="status-${kind}-${row.id}" class="status ${isRunning ? 'running' : 'stopped'}">
+                            ${isRunning ? 'RUNNING' : 'STOPPED'}
+                        </span>
+                    </td>
+                    <td class="col-actions">
+                        <button id="save-${kind}-${row.id}" class="btn-save" ${!dirty ? 'disabled' : ''} onclick="saveRow('${kind}', ${idx})">Save</button>
+                        <button class="btn-reload" onclick="reloadRow('${kind}', ${idx})">Reload</button>
+                        <button id="start-${kind}-${row.id}" class="btn-start" ${isRunning ? 'disabled' : ''} onclick="svcAction('${kind}', ${row.id}, 'start-service')">Start</button>
+                        <button id="stop-${kind}-${row.id}" class="btn-stop" ${!isRunning ? 'disabled' : ''} onclick="svcAction('${kind}', ${row.id}, 'stop-service')">Stop</button>
+                        <button class="btn-del" title="Delete entry" onclick="deleteRow('${kind}', ${idx})">🗑</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateField(kind, idx, field, val) {
+            const row = state[kind].rows[idx];
+            if (!row) return;
+            row[field] = val;
+            const saveBtn = document.getElementById(`save-${kind}-${row.id}`);
+            if (saveBtn) {
+                saveBtn.disabled = !isDirty(kind, idx);
             }
         }
 
-        async function controlRig(id, action) {
-            try {
-                const response = await fetch(`${API_BASE}/rigs/${id}/${action}`, { method: 'POST' });
-                if (!response.ok) {
-                    const result = await response.json();
-                    alert(`Fehler: ${result.error || 'Aktion fehlgeschlagen'}`);
-                }
-                loadRigs();
-            } catch (error) {
-                alert(`Verbindung zum API-Server fehlgeschlagen: ${error}`);
-            }
+        function addInstance(kind) {
+            const id = nextFreeId(kind);
+            const models = kind === 'rig' ? (state.meta.rig_models || []) : (state.meta.rot_models || []);
+            const devs = state.meta.devices || [];
+            state[kind].rows.push({
+                id: id,
+                model: models.length ? models[0].id : 1,
+                device: devs.length ? devs[0] : 'dummy',
+                baudrate: kind === 'rig' ? 19200 : 9600,
+                port: defaultPort(kind, id)
+            });
+            state[kind].rows.sort((a, b) => a.id - b.id);
+            renderKind(kind);
         }
 
-        async function loadRotators() {
+        async function saveRow(kind, idx) {
+            const row = state[kind].rows[idx];
+            if (!row) return;
+            const url = kind === 'rig' ? `${API_BASE}/configui/rig/${row.id}` : `${API_BASE}/configui/rot/${row.id}`;
             try {
-                const response = await fetch(`${API_BASE}/rotators`);
-                if (!response.ok) throw new Error('Network response was not ok');
-                const data = await response.json();
-                
-                // WICHTIG: Das Array aus dem Wrapper-Objekt holen!
-                const rotators = data.rotators || [];
-                
-                const tbody = document.querySelector('#rotator-table tbody');
-                if (!tbody) return;
-                tbody.innerHTML = '';
-
-                if (rotators.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="7">No rotators configured.</td></tr>';
-                    return;
-                }
-
-                rotators.forEach(rot => {
-                    const isRunning = rot.status === "running";
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td>${rot.id}</td>
-                        <td>${rot.model}</td>
-                        <td><code>${rot.device}</code></td>
-                        <td>${rot.port}</td>
-                        <td>${rot.baudrate ? rot.baudrate + ' bps' : 'N/A'}</td>
-                        <td>
-                            <span class="status ${isRunning ? 'running' : 'stopped'}">
-                                ${isRunning ? 'RUNNING' : 'STOPPED'}
-                            </span>
-                        </td>
-                        <td>
-                            <button class="btn-start" ${isRunning ? 'disabled' : ''} onclick="controlRotator(${rot.id}, 'start-service')">Start</button>
-                            <button class="btn-stop" ${!isRunning ? 'disabled' : ''} onclick="controlRotator(${rot.id}, 'stop-service')">Stop</button>
-                        </td>
-                    `;
-                    tbody.appendChild(tr);
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(row)
                 });
-            } catch (error) {
-                console.error('Error fetching rotators:', error);
-                const tbody = document.querySelector('#rotator-table tbody');
-                if (tbody) tbody.innerHTML = `<tr><td colspan="7" style="color:red;">Error loading data: ${error.message}</td></tr>`;
-            }
-        }
-
-        async function controlRotator(id, action) {
-            try {
-                const response = await fetch(`${API_BASE}/rotators/${id}/${action}`, { method: 'POST' });
-                if (!response.ok) {
-                    const result = await response.json();
-                    alert(`Error: ${result.error || 'Action failed'}`);
+                if (!res.ok) {
+                    const txt = await res.text();
+                    throw new Error(txt || 'Save failed');
                 }
-                loadRotators();            
-            } catch (error) {
-                alert(`Connection to API server failed: ${error}`);
+                const saved = normalizeEntry(kind, await res.json());
+                state[kind].rows[idx] = { ...saved };
+                state[kind].savedById[saved.id] = { ...saved };
+                setMsg(kind, `Instance ${saved.id} saved`, false);
+                renderKind(kind);
+                await refreshLiveStatus(kind);
+            } catch (e) {
+                setMsg(kind, e.message, true);
             }
         }
 
-        function refreshAll() {
-            loadRigs();
-            loadRotators();
+        async function reloadRow(kind, idx) {
+            const row = state[kind].rows[idx];
+            if (!row) return;
+            const url = kind === 'rig' ? `${API_BASE}/configui/rig` : `${API_BASE}/configui/rot`;
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Failed to reload config');
+                const items = await res.json();
+                const found = (items || []).find(item => Number(item.id) === Number(row.id));
+                if (found) {
+                    const norm = normalizeEntry(kind, found);
+                    state[kind].rows[idx] = { ...norm };
+                    state[kind].savedById[norm.id] = { ...norm };
+                    setMsg(kind, `Instance ${norm.id} reloaded from JSON`, false);
+                } else {
+                    state[kind].rows.splice(idx, 1);
+                    delete state[kind].savedById[row.id];
+                    setMsg(kind, `Instance ${row.id} not in JSON, removed from view`, false);
+                }
+                renderKind(kind);
+            } catch (e) {
+                setMsg(kind, e.message, true);
+            }
         }
 
-        document.addEventListener("DOMContentLoaded", () => {
-            loadSysInfo();
-            refreshAll();
-            setInterval(refreshAll, 5000);
+        async function deleteRow(kind, idx) {
+            const row = state[kind].rows[idx];
+            if (!row) return;
+            if (!state[kind].savedById[row.id]) {
+                state[kind].rows.splice(idx, 1);
+                renderKind(kind);
+                return;
+            }
+            const url = kind === 'rig' ? `${API_BASE}/configui/rig/${row.id}` : `${API_BASE}/configui/rot/${row.id}`;
+            try {
+                const res = await fetch(url, { method: 'DELETE' });
+                if (!res.ok) {
+                    const txt = await res.text();
+                    throw new Error(txt || 'Delete failed');
+                }
+                state[kind].rows.splice(idx, 1);
+                delete state[kind].savedById[row.id];
+                setMsg(kind, `Instance ${row.id} deleted`, false);
+                renderKind(kind);
+            } catch (e) {
+                setMsg(kind, e.message, true);
+            }
+        }
+
+        async function svcAction(kind, id, action) {
+            const base = kind === 'rig' ? `${API_BASE}/rigs/${id}` : `${API_BASE}/rotators/${id}`;
+            try {
+                const res = await fetch(`${base}/${action}`, { method: 'POST' });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.error || 'Action failed');
+                }
+                setMsg(kind, `Instance ${id}: ${action}`, false);
+                await refreshLiveStatus(kind);
+            } catch (e) {
+                setMsg(kind, e.message, true);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadSysInfo();
+            await loadMeta();
+            await Promise.all([syncKind('rig'), syncKind('rot')]);
+            setInterval(() => {
+                refreshLiveStatus('rig');
+                refreshLiveStatus('rot');
+            }, 5000);
         });
     </script>
+    <footer class="footer-bar">
+        <span>REST API wrapping Hamlib <code>rigctld</code> and <code>rotctld</code> by <strong>Arne,
+                DL4OCE</strong></span>
+        <span>More info: <a href="https://github.com/DL4OCE/hamlib_rest_api" target="_blank"
+                rel="noopener noreferrer">https://github.com/DL4OCE/hamlib_rest_api</a></span>
+        <span><a href="/api/docs">API Docs &amp; Tester</a></span>
+    </footer>
 </body>
+
 </html>

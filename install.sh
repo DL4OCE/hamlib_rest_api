@@ -77,6 +77,19 @@ cat << EOF > "$SUDOERS_FILE"
 # Auto-generated sudoers file for hamlib_rest_api - DO NOT EDIT
 $REAL_USER ALL=(ALL) NOPASSWD: /usr/binsystemctl start rigctld@*, /usr/bin/systemctl stop rigctld@*
 $REAL_USER ALL=(ALL) NOPASSWD: /usr/bin/systemctl start rotctld@*, /usr/bin/systemctl stop rotctld@*
+$REAL_USER ALL=(root) NOPASSWD: /usr/bin/systemctl start rigctld@*.service, \
+                          /usr/bin/systemctl stop rigctld@*.service, \
+                          /usr/bin/systemctl restart rigctld@*.service, \
+                          /usr/bin/systemctl enable rigctld@*.service, \
+                          /usr/bin/systemctl disable rigctld@*.service, \
+                          /usr/bin/systemctl is-active rigctld@*.service, \
+                          /usr/bin/systemctl start rotctld@*.service, \
+                          /usr/bin/systemctl stop rotctld@*.service, \
+                          /usr/bin/systemctl restart rotctld@*.service, \
+                          /usr/bin/systemctl enable rotctld@*.service, \
+                          /usr/bin/systemctl disable rotctld@*.service, \
+                          /usr/bin/systemctl is-active rotctld@*.service, \
+                          /usr/bin/systemctl daemon-reload
 EOF
 chmod 0440 "$SUDOERS_FILE"
 echo "Wrote sudoers file to $SUDOERS_FILE for user $REAL_USER"
@@ -133,6 +146,8 @@ echo "Installed, enabled and started hamlib_rest_api systemd service as $REAL_US
 
 # install multi-instance rigctld systemd service template
 cp services/rigctld@.service services/rotctld@.service /etc/systemd/system/
+cp services/hamlib-service-exec.sh /usr/local/bin/
+chmod 755 /usr/local/bin/hamlib-service-exec.sh
 
 # stop and disable all running rigctld services
 echo "Stopping all running rigctld services..."

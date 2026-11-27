@@ -4,37 +4,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"hamlib_rest_api/apihandlers/common"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
 )
 
 // --- Repeater, Tone, SQL, VFO ---
-
-// func HandleGetRepeaterShift(w http.ResponseWriter, r *http.Request) {
-// 	trxID, _ := strconv.Atoi(r.PathValue("trx_id"))
-// 	output, err := pollTrx(trxID, "r")
-// 	if err != nil || len(output) == 0 {
-// 		common.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Invalid response"})
-// 		return
-// 	}
-// 	common.WriteJSON(w, http.StatusOK, map[string]string{"shift_direction": output[0]})
-// }
-
-// func HandleSetRepeaterShift(w http.ResponseWriter, r *http.Request) {
-// 	trxID, _ := strconv.Atoi(r.PathValue("trx_id"))
-// 	var body ValuePayload
-// 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.NewValue == "" {
-// 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON body"})
-// 		return
-// 	}
-// 	_, err := pollTrx(trxID, fmt.Sprintf("R %s", body.NewValue))
-// 	if err != nil {
-// 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-// 		return
-// 	}
-// 	common.WriteJSON(w, http.StatusOK, map[string]any{})
-// }
 
 func HandleGetRepeaterShift(w http.ResponseWriter, r *http.Request) {
 	trxID, _ := strconv.Atoi(r.PathValue("trx_id"))
@@ -75,31 +51,6 @@ func HandleSetRepeaterShift(w http.ResponseWriter, r *http.Request) {
 
 	common.WriteJSON(w, http.StatusOK, map[string]any{})
 }
-
-// func HandleGetRepeaterOffset(w http.ResponseWriter, r *http.Request) {
-// 	trxID, _ := strconv.Atoi(r.PathValue("trx_id"))
-// 	output, err := pollTrx(trxID, "o")
-// 	if err != nil || len(output) == 0 {
-// 		common.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Invalid response"})
-// 		return
-// 	}
-// 	common.WriteJSON(w, http.StatusOK, map[string]string{"repeater_offset": output[0]})
-// }
-
-// func HandleSetRepeaterOffset(w http.ResponseWriter, r *http.Request) {
-// 	trxID, _ := strconv.Atoi(r.PathValue("trx_id"))
-// 	var body ValuePayload
-// 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.NewValue == "" {
-// 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON body"})
-// 		return
-// 	}
-// 	_, err := pollTrx(trxID, fmt.Sprintf("O %s", body.NewValue))
-// 	if err != nil {
-// 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-// 		return
-// 	}
-// 	common.WriteJSON(w, http.StatusOK, map[string]any{})
-// }
 
 func HandleGetRepeaterOffset(w http.ResponseWriter, r *http.Request) {
 	trxID, _ := strconv.Atoi(r.PathValue("trx_id"))
@@ -142,31 +93,6 @@ func HandleSetRepeaterOffset(w http.ResponseWriter, r *http.Request) {
 	common.WriteJSON(w, http.StatusOK, map[string]any{})
 }
 
-// func HandleGetCtcssTone(w http.ResponseWriter, r *http.Request) {
-// 	trxID, _ := strconv.Atoi(r.PathValue("trx_id"))
-// 	output, err := pollTrx(trxID, "c")
-// 	if err != nil || len(output) == 0 {
-// 		common.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Invalid response"})
-// 		return
-// 	}
-// 	common.WriteJSON(w, http.StatusOK, map[string]string{"ctcss_tone": output[0]})
-// }
-
-// func HandleSetCtcssTone(w http.ResponseWriter, r *http.Request) {
-// 	trxID, _ := strconv.Atoi(r.PathValue("trx_id"))
-// 	var body ValuePayload
-// 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.NewValue == "" {
-// 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON body"})
-// 		return
-// 	}
-// 	_, err := pollTrx(trxID, fmt.Sprintf("C %s", body.NewValue))
-// 	if err != nil {
-// 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-// 		return
-// 	}
-// 	common.WriteJSON(w, http.StatusOK, map[string]any{})
-// }
-
 func HandleGetCtcssTone(w http.ResponseWriter, r *http.Request) {
 	trxID, _ := strconv.Atoi(r.PathValue("trx_id"))
 
@@ -180,13 +106,15 @@ func HandleGetCtcssTone(w http.ResponseWriter, r *http.Request) {
 	if idx := strings.Index(valStr, ":"); idx != -1 {
 		valStr = strings.TrimSpace(valStr[idx+1:])
 	}
-	valFloat, err := strconv.ParseFloat(valStr, 64)
+	rawTenths, err := strconv.ParseFloat(valStr, 64)
 	if err != nil {
-		valFloat = 0.0
+		rawTenths = 0.0
 	}
 
+	toneHz := math.Round((rawTenths/10.0)*10) / 10
+
 	common.WriteJSON(w, http.StatusOK, map[string]any{
-		"ctcss_tone": valFloat,
+		"ctcss_tone": toneHz,
 	})
 }
 
@@ -201,7 +129,8 @@ func HandleSetCtcssTone(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fullCmd := fmt.Sprintf("C %v", body.CtcssTone)
+	tenthsHz := int(math.Round(body.CtcssTone * 10))
+	fullCmd := fmt.Sprintf("C %d", tenthsHz)
 	_, err := pollTrx(trxID, fullCmd)
 	if err != nil {
 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -210,31 +139,6 @@ func HandleSetCtcssTone(w http.ResponseWriter, r *http.Request) {
 
 	common.WriteJSON(w, http.StatusOK, map[string]any{})
 }
-
-// func HandleGetDcsTone(w http.ResponseWriter, r *http.Request) {
-// 	trxID, _ := strconv.Atoi(r.PathValue("trx_id"))
-// 	output, err := pollTrx(trxID, "d")
-// 	if err != nil || len(output) == 0 {
-// 		common.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Invalid response"})
-// 		return
-// 	}
-// 	common.WriteJSON(w, http.StatusOK, map[string]string{"dcs_tone": output[0]})
-// }
-
-// func HandleSetDcsTone(w http.ResponseWriter, r *http.Request) {
-// 	trxID, _ := strconv.Atoi(r.PathValue("trx_id"))
-// 	var body ValuePayload
-// 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.NewValue == "" {
-// 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON body"})
-// 		return
-// 	}
-// 	_, err := pollTrx(trxID, fmt.Sprintf("D %s", body.NewValue))
-// 	if err != nil {
-// 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-// 		return
-// 	}
-// 	common.WriteJSON(w, http.StatusOK, map[string]any{})
-// }
 
 func HandleGetDcsTone(w http.ResponseWriter, r *http.Request) {
 	trxID, _ := strconv.Atoi(r.PathValue("trx_id"))

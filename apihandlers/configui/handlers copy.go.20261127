@@ -1,0 +1,127 @@
+package configui
+
+import (
+	"encoding/json"
+	"net/http"
+	"os"
+	"path/filepath"
+)
+
+const (
+	rigConfigPath = "/etc/hamlib_rest_api/rigctld.json"
+	rotConfigPath = "/etc/hamlib_rest_api/rotctld.json"
+)
+
+func readConfigFile(path string) ([]DeviceEntry, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return []DeviceEntry{}, nil
+		}
+		return nil, err
+	}
+	var items []DeviceEntry
+	if err := json.Unmarshal(data, &items); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+func writeConfigFileAtomic(path string, items []DeviceEntry) error {
+	for i := range items {
+		items[i].ID = i
+	}
+	payload, err := json.MarshalIndent(items, "", "  ")
+	if err != nil {
+		return err
+	}
+	payload = append(payload, '\n')
+
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+
+	tmpFile, err := os.CreateTemp(dir, ".tmp-*.json")
+	if err != nil {
+		return err
+	}
+	tmpName := tmpFile.Name()
+
+	if _, err := tmpFile.Write(payload); err != nil {
+		tmpFile.Close()
+		os.Remove(tmpName)
+		return err
+	}
+	if err := tmpFile.Close(); err != nil {
+		os.Remove(tmpName)
+		return err
+	}
+	return os.Rename(tmpName, path)
+}
+
+func HandleGetEditorMetadata(w http.ResponseWriter, r *http.Request) {
+	rigModels, err := parseHamlibModels("rigctl", "-list")
+	if err != nil {
+		rigModels = []HamlibModel{}
+	}
+	rotModels, err := parseHamlibModels("rotctl", "-l")
+	if err != nil {
+		rotModels = []HamlibModel{}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{
+		"rig_models": rigModels,
+		"rot_models": rotModels,
+		"devices":    listSerialDevices(),
+	})
+}
+
+func HandleGetRigConfig(w http.ResponseWriter, r *http.Request) {
+	items, err := readConfigFile(rigConfigPath)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(items)
+}
+
+func HandleSaveRigConfig(w http.ResponseWriter, r *http.Request) {
+	var items []DeviceEntry
+	if err := json.NewDecoder(r.Body).Decode(&items); err != nil {
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		return
+	}
+	if err := writeConfigFileAtomic(rigConfigPath, items); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(items)
+}
+
+func HandleGetRotConfig(w http.ResponseWriter, r *http.Request) {
+	items, err := readConfigFile(rotConfigPath)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(items)
+}
+
+func HandleSaveRotConfig(w http.ResponseWriter, r *http.Request) {
+	var items []DeviceEntry
+	if err := json.NewDecoder(r.Body).Decode(&items); err != nil {
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		return
+	}
+	if err := writeConfigFileAtomic(rotConfigPath, items); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(items)
+}

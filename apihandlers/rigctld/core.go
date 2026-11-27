@@ -59,18 +59,16 @@ func pollTrx(trxID int, command string) ([]string, error) {
 }
 
 func pollTrxLarge(trxID int, cmd string) ([]string, error) {
-	conn, err := net.Dial("tcp", "localhost:4532")
+	targetPort := 4500 + trxID
+	conn, err := net.Dial("tcp", fmt.Sprintf("localhost:%d", targetPort))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("Could not reach rigctld on port %d", targetPort)
 	}
 	defer conn.Close()
 
-	_ = conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+	_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 
-	// Depending on how your rig backend handles multiplexing or trx selection,
-	// ensure the command is transmitted correctly. For standard Hamlib TCP socket,
-	// sending the command string directly or with newline works.
-	_, err = fmt.Fprintf(conn, "%s\n", cmd)
+	_, err = fmt.Fprintf(conn, "%s\n", strings.TrimSpace(cmd))
 	if err != nil {
 		return nil, err
 	}
@@ -82,26 +80,24 @@ func pollTrxLarge(trxID int, cmd string) ([]string, error) {
 		if err != nil {
 			if err == io.EOF {
 				if line != "" {
-					lines = append(lines, line)
+					lines = append(lines, strings.TrimSpace(line))
 				}
 				break
 			}
-			// If we hit a read timeout or other error after collecting some lines,
-			// return what we have instead of failing outright.
 			if len(lines) > 0 {
 				break
 			}
 			return nil, err
 		}
 
-		// Keep original line endings/spaces for accurate parsing if needed,
-		// but check trimmed version for prompt detection.
-		lines = append(lines, line)
 		cleanLine := strings.TrimSpace(line)
-
-		if strings.HasPrefix(cleanLine, "Rig command:") {
+		if cleanLine == "" {
+			continue
+		}
+		if strings.HasPrefix(cleanLine, "RPRT") || strings.HasPrefix(cleanLine, "Rig command:") {
 			break
 		}
+		lines = append(lines, cleanLine)
 	}
 
 	return lines, nil
@@ -290,7 +286,8 @@ func HandleSetSplitFrequency(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fullCmd := fmt.Sprintf("F_VFO VFOB %d", body.Tx_frequency)
+	// fullCmd := fmt.Sprintf("F_VFO VFOB %d", body.Tx_frequency)
+	fullCmd := fmt.Sprintf("\\set_freq %d", body.Tx_frequency)
 	_, err := pollTrx(trxID, fullCmd)
 	if err != nil {
 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})

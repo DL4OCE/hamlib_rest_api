@@ -2,9 +2,11 @@ package rotctld
 
 import (
 	"encoding/json"
+	"fmt"
 	"hamlib_rest_api/apihandlers/common"
 	"net/http"
 	"strconv"
+	"strings"
 )
 
 // HandleGetPosition maps to GET /rotator/{rotator_id}/position
@@ -48,8 +50,8 @@ func HandleSetPosition(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var body struct {
-		Azimuth   string `json:"azimuth"`
-		Elevation string `json:"elevation"`
+		Azimuth   float64 `json:"azimuth"`
+		Elevation float64 `json:"elevation"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON request payload"})
@@ -57,7 +59,9 @@ func HandleSetPosition(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Hamlib 'P' command syntax: P <azimuth> <elevation>
-	command := "P " + body.Azimuth + " " + body.Elevation
+	azStr := strconv.FormatFloat(body.Azimuth, 'f', -1, 64)
+	elStr := strconv.FormatFloat(body.Elevation, 'f', -1, 64)
+	command := fmt.Sprintf("P %s %s", azStr, elStr)
 	_, err = PollRotctlDaemon(rotID, command)
 	if err != nil {
 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -116,15 +120,21 @@ func HandleMove(w http.ResponseWriter, r *http.Request) {
 
 	var body struct {
 		Direction string `json:"direction"`
-		Speed     string `json:"speed"`
+		Speed     int    `json:"speed"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON request payload"})
 		return
 	}
 
+	direction := strings.TrimSpace(body.Direction)
+	if direction == "" {
+		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Direction cannot be empty"})
+		return
+	}
+
 	// Hamlib 'M' command syntax: M <direction> <speed>
-	command := "M " + body.Direction + " " + body.Speed
+	command := fmt.Sprintf("M %s %d", direction, body.Speed)
 	_, err = PollRotctlDaemon(rotID, command)
 	if err != nil {
 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})

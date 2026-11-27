@@ -2,6 +2,7 @@ package rotctld
 
 import (
 	"encoding/json"
+	"fmt"
 	"hamlib_rest_api/apihandlers/common"
 	"net/http"
 	"strconv"
@@ -98,17 +99,17 @@ func HandleGetLevel(w http.ResponseWriter, r *http.Request) {
 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid rotator ID format"})
 		return
 	}
-	level_name := r.PathValue("level_name")
+	levelName := r.PathValue("level_name")
 
 	// Hamlib 'v' syntax: v <level_parameter>
-	output, err := PollRotctlDaemon(rotID, "v "+level_name)
+	output, err := PollRotctlDaemon(rotID, "v "+levelName)
 	if err != nil {
 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
 	common.WriteJSON(w, http.StatusOK, map[string]interface{}{
-		"level":    level_name,
+		"level":    levelName,
 		"response": output,
 	})
 }
@@ -120,10 +121,10 @@ func HandleSetLevel(w http.ResponseWriter, r *http.Request) {
 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid rotator ID format"})
 		return
 	}
-	level_name := r.PathValue("level_name")
+	levelName := r.PathValue("level_name")
 
 	var body struct {
-		NewValue string `json:"newValue"`
+		Value float64 `json:"value"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON payload"})
@@ -131,7 +132,8 @@ func HandleSetLevel(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Hamlib 'V' syntax: V <level_parameter> <value>
-	_, err = PollRotctlDaemon(rotID, "V "+level_name+" "+body.NewValue)
+	valStr := strconv.FormatFloat(body.Value, 'f', -1, 64)
+	_, err = PollRotctlDaemon(rotID, fmt.Sprintf("V %s %s", levelName, valStr))
 	if err != nil {
 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -147,16 +149,16 @@ func HandleGetFunction(w http.ResponseWriter, r *http.Request) {
 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid rotator ID format"})
 		return
 	}
-	function_name := r.PathValue("function_name")
+	functionName := r.PathValue("function_name")
 
-	output, err := PollRotctlDaemon(rotID, "u "+function_name)
+	output, err := PollRotctlDaemon(rotID, "u "+functionName)
 	if err != nil {
 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
 	common.WriteJSON(w, http.StatusOK, map[string]interface{}{
-		"function": function_name,
+		"function": functionName,
 		"response": output,
 	})
 }
@@ -168,17 +170,17 @@ func HandleSetFunction(w http.ResponseWriter, r *http.Request) {
 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid rotator ID format"})
 		return
 	}
-	function_name := r.PathValue("function_name")
+	functionName := r.PathValue("function_name")
 
 	var body struct {
-		NewValue string `json:"newValue"`
+		Status int `json:"status"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON payload"})
 		return
 	}
 
-	_, err = PollRotctlDaemon(rotID, "U "+function_name+" "+body.NewValue)
+	_, err = PollRotctlDaemon(rotID, fmt.Sprintf("U %s %d", functionName, body.Status))
 	if err != nil {
 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -194,16 +196,16 @@ func HandleGetParameter(w http.ResponseWriter, r *http.Request) {
 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid rotator ID format"})
 		return
 	}
-	parameter_name := r.PathValue("parameter_name")
+	parameterName := r.PathValue("parameter_name")
 
-	output, err := PollRotctlDaemon(rotID, "u "+parameter_name)
+	output, err := PollRotctlDaemon(rotID, "P "+parameterName)
 	if err != nil {
 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
 	common.WriteJSON(w, http.StatusOK, map[string]interface{}{
-		"parameter": parameter_name,
+		"parameter": parameterName,
 		"response":  output,
 	})
 }
@@ -215,17 +217,18 @@ func HandleSetParameter(w http.ResponseWriter, r *http.Request) {
 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid rotator ID format"})
 		return
 	}
-	parameter_name := r.PathValue("parameter_name")
+	parameterName := r.PathValue("parameter_name")
 
 	var body struct {
-		NewValue string `json:"newValue"`
+		Value float64 `json:"value"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		common.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON payload"})
 		return
 	}
 
-	_, err = PollRotctlDaemon(rotID, "U "+parameter_name+" "+body.NewValue)
+	valStr := strconv.FormatFloat(body.Value, 'f', -1, 64)
+	_, err = PollRotctlDaemon(rotID, fmt.Sprintf("P %s %s", parameterName, valStr))
 	if err != nil {
 		common.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return

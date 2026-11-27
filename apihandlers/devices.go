@@ -17,7 +17,6 @@ type DevicesResponse struct {
 }
 
 func HandleGetDevices(w http.ResponseWriter, r *http.Request) {
-	// 1. Rigs laden & prüfen
 	rigsFile, err1 := os.ReadFile("/etc/hamlib_rest_api/rigctld.json")
 	var rigs []rigctld.TransceiverConfig
 	if err1 == nil {

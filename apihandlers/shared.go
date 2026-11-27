@@ -1,11 +1,26 @@
 package apihandlers
 
 import (
+	"hamlib_rest_api/apihandlers/configui"
 	"hamlib_rest_api/apihandlers/rigctld"
 	"hamlib_rest_api/apihandlers/rotctld"
 	"hamlib_rest_api/config"
 	"net/http"
 )
+
+func RegisterRoutesConfigUI(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/v1/configui/meta", configui.HandleGetEditorMetadata)
+	mux.HandleFunc("GET /api/v1/configui/rig", configui.HandleGetRigConfig)
+	mux.HandleFunc("POST /api/v1/configui/rig/{id}", configui.HandleSaveRigInstance)
+	mux.HandleFunc("DELETE /api/v1/configui/rig/{id}", configui.HandleDeleteRigInstance)
+	mux.HandleFunc("GET /api/v1/configui/rot", configui.HandleGetRotConfig)
+	mux.HandleFunc("POST /api/v1/configui/rot/{id}", configui.HandleSaveRotInstance)
+	mux.HandleFunc("DELETE /api/v1/configui/rot/{id}", configui.HandleDeleteRotInstance)
+	mux.HandleFunc("POST /api/v1/rigs/{id}/restart-service", configui.HandleRestartRigService)
+	mux.HandleFunc("POST /api/v1/rotators/{id}/restart-service", configui.HandleRestartRotService)
+	mux.HandleFunc("GET /api/v1/openapi.json", configui.HandleGetOpenAPISpec)
+	mux.HandleFunc("GET /api/docs", configui.HandleServeAPITester)
+}
 
 func RegisterRoutesRigctld(mux *http.ServeMux) {
 	// services routines

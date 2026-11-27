@@ -9,11 +9,12 @@ import (
 	"net/http"
 )
 
-//go:embed gui/*
+//go:embed gui
 var webFiles embed.FS
 
 func main() {
 	mux := http.NewServeMux()
+	apihandlers.RegisterRoutesConfigUI(mux)
 	apihandlers.RegisterRoutesRigctld(mux)
 	apihandlers.RegisterRoutesRotctld(mux)
 

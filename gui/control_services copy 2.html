@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hamlib REST API Manager</title>
+    <style>
+        body { font-family: sans-serif; max-width: 1120px; margin: 32px auto; padding: 0 16px; background: #f5f5f5; color: #2d3748; }
+        h1, h2 { color: #333; margin-top: 24px; display: flex; align-items: center; justify-content: space-between; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; background: white; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
+        th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #edf2f7; vertical-align: middle; }
+        th { background-color: #4A5568; color: white; font-weight: 600; font-size: 0.9rem; }
+        tr:last-child td { border-bottom: none; }
+        code { background: #edf2f7; padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+        .status { font-weight: bold; padding: 4px 8px; border-radius: 4px; display: inline-block; font-size: 0.8rem; }
+        .running { background: #C6F6D5; color: #22543D; }
+        .stopped { background: #FED7D7; color: #742A2A; }
+        button { padding: 5px 10px; cursor: pointer; border: none; border-radius: 4px; font-weight: bold; margin-right: 3px; font-size: 0.85rem; }
+        .btn-save { background: #2f855a; color: white; }
+        .btn-save:hover:not(:disabled) { background: #276749; }
+        .btn-reload { background: #3182ce; color: white; }
+        .btn-reload:hover:not(:disabled) { background: #2b6cb0; }
+        .btn-start { background: #48BB78; color: white; }
+        .btn-start:hover:not(:disabled) { background: #38A169; }
+        .btn-stop { background: #E53E3E; color: white; }
+        .btn-stop:hover:not(:disabled) { background: #C53030; }
+        .btn-add { background: #4A5568; color: white; padding: 8px 14px; }
+        .btn-add:hover { background: #2d3748; }
+        .btn-del { background: #edf2f7; color: #742A2A; }
+        .btn-del:hover { background: #fed7d7; }
+        button:disabled { background: #E2E8F0; color: #A0AEC0; cursor: not-allowed; }
+        .version-badge { font-size: 0.85rem; background: #718096; color: white; padding: 4px 8px; border-radius: 4px; font-family: monospace; font-weight: normal; }
+        select, input[type="number"] { width: 100%; padding: 5px 7px; border: 1px solid #cbd5e0; border-radius: 4px; font-size: 0.85rem; box-sizing: border-box; background: #fff; color: #2d3748; }
+        input[readonly] { background: #edf2f7; color: #4a5568; cursor: not-allowed; }
+        .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+        .msg { font-size: 0.85rem; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <h1>Hamlib REST API Manager</h1>
+
+    <h2>
+        <span>Transceivers (rigctld)</span>
+        <span id="rig-version" class="version-badge">Loading...</span>
+    </h2>
+    <table>
+        <thead>
+            <tr>
+                <th style="width:55px;">ID</th>
+                <th>Model</th>
+                <th>Device</th>
+                <th style="width:110px;">Baudrate</th>
+                <th style="width:85px;">IP-Port</th>
+                <th style="width:95px;">Status</th>
+                <th style="width:275px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="rigs-tbody">
+            <tr><td colspan="7">Loading transceivers...</td></tr>
+        </tbody>
+    </table>
+    <div class="toolbar">
+        <button class="btn-add" onclick="addInstance('rig')">+ Add Rig</button>
+        <span id="rig-msg" class="msg"></span>
+    </div>
+
+    <h2>
+        <span>Rotators (rotctld)</span>
+        <span id="rot-version" class="version-badge">Loading...</span>
+    </h2>
+    <table>
+        <thead>
+            <tr>
+                <th style="width:55px;">ID</th>
+                <th>Model</th>
+                <th>Device</th>
+                <th style="width:110px;">Baudrate</th>
+                <th style="width:85px;">IP-Port</th>
+                <th style="width:95px;">Status</th>
+                <th style="width:275px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="rots-tbody">
+            <tr><td colspan="7">Loading rotators...</td></tr>
+        </tbody>
+    </table>
+    <div class="toolbar">
+        <button class="btn-add" onclick="addInstance('rot')">+ Add Rotator</button>
+        <span id="rot-msg" class="msg"></span>
+    </div>
+
+    <script>
+        const API_BASE = '/api/v1';
+
+        const state = {
+            meta: { rig_models: [], rot_models: [], devices: [] },
+            rig: { rows: [], savedJson: [], liveById: {} },
+            rot: { rows: [], savedJson: [], liveById: {} }
+        };
+
+        function defaultPort(kind, idx) {
+            return kind === 'rig' ? 4500 + idx : 4600 + idx;
+        }
+
+        function normalizeRows(kind, rows) {
+            return (rows || []).map((r, idx) => ({
+                id: idx,
+                model: Number(r.model || 1),
+                device: r.device || 'dummy',
+                baudrate: Number(r.baudrate || (kind === 'rig' ? 19200 : 9600)),
+                port: defaultPort(kind, idx)
+            }));
+        }
+
+        function isDirty(kind, idx) {
+            const cur = state[kind].rows[idx];
+            const orig = state[kind].savedJson[idx];
+            if (!cur || !orig) return true;
+            return cur.model !== orig.model ||
+                   cur.device !== orig.device ||
+                   cur.baudrate !== orig.baudrate ||
+                   cur.port !== orig.port;
+        }
+
+        async function loadMeta() {
+            try {
+                const res = await fetch(`${API_BASE}/configui/meta`);
+                if (res.ok) state.meta = await res.json();
+            } catch (_) {}
+        }
+
+        async function loadSysInfo() {
+            try {
+                const res = await fetch(`${API_BASE}/devices`);
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                document.getElementById('rig-version').textContent = `v${data.rigctld_version}`;
+                document.getElementById('rot-version').textContent = `v${data.rotctld_version}`;
+            } catch (_) {
+                document.getElementById('rig-version').textContent = 'v4.7.2';
+                document.getElementById('rot-version').textContent = 'v4.7.2';
+            }
+        }
+
+        async function syncKind(kind) {
+            const isRig = kind === 'rig';
+            const cfgUrl = isRig ? `${API_BASE}/configui/rig` : `${API_BASE}/configui/rot`;
+            const liveUrl = isRig ? `${API_BASE}/rigs` : `${API_BASE}/rotators`;
+
+            try {
+                const [cfgRes, liveRes] = await Promise.all([fetch(cfgUrl), fetch(liveUrl)]);
+                if (cfgRes.ok) {
+                    const cfgData = await cfgRes.json();
+                    const norm = normalizeRows(kind, cfgData);
+                    state[kind].rows = norm.map(x => ({ ...x }));
+                    state[kind].savedJson = norm.map(x => ({ ...x }));
+                }
+                if (liveRes.ok) {
+                    const liveData = await liveRes.json();
+                    const arr = isRig ? (liveData.rigs || []) : (liveData.rotators || []);
+                    const map = {};
+                    arr.forEach(item => { map[item.id] = item; });
+                    state[kind].liveById = map;
+                }
+            } catch (e) {
+                console.error(e);
+            }
+            renderKind(kind);
+        }
+
+        function renderKind(kind) {
+            const isRig = kind === 'rig';
+            const tbody = document.getElementById(isRig ? 'rigs-tbody' : 'rots-tbody');
+            const models = isRig ? (state.meta.rig_models || []) : (state.meta.rot_models || []);
+            const rows = state[kind].rows;
+            const liveById = state[kind].liveById;
+
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="7">No entries configured.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            rows.forEach((row, idx) => {
+                const live = liveById[row.id] || {};
+                const isRunning = live.status === 'running';
+                const dirty = isDirty(kind, idx);
+
+                const modelOpts = models.map(m =>
+                    `<option value="${m.id}" ${Number(row.model) === Number(m.id) ? 'selected' : ''}>${m.id} - ${m.mfg} ${m.model}</option>`
+                ).join('');
+
+                const devSet = new Set(state.meta.devices || []);
+                if (row.device) devSet.add(row.device);
+                const devOpts = Array.from(devSet).map(d =>
+                    `<option value="${d}" ${row.device === d ? 'selected' : ''}>${d}</option>`
+                ).join('');
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><input type="number" value="${row.id}" readonly /></td>
+                    <td>
+                        <select onchange="updateField('${kind}', ${idx}, 'model', Number(this.value))">
+                            ${modelOpts || `<option value="${row.model}">${row.model}</option>`}
+                        </select>
+                    </td>
+                    <td>
+                        <select onchange="updateField('${kind}', ${idx}, 'device', this.value)">
+                            ${devOpts || `<option value="${row.device}">${row.device}</option>`}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number" value="${row.baudrate}" onchange="updateField('${kind}', ${idx}, 'baudrate', Number(this.value))" />
+                    </td>
+                    <td><input type="number" value="${row.port}" readonly /></td>
+                    <td>
+                        <span class="status ${isRunning ? 'running' : 'stopped'}">
+                            ${isRunning ? 'RUNNING' : 'STOPPED'}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn-save" ${!dirty ? 'disabled' : ''} onclick="saveRow('${kind}', ${idx})">Save</button>
+                        <button class="btn-reload" onclick="reloadRow('${kind}', ${idx})">Reload</button>
+                        <button class="btn-start" ${isRunning ? 'disabled' : ''} onclick="svcAction('${kind}', ${row.id}, 'start-service')">Start</button>
+                        <button class="btn-stop" ${!isRunning ? 'disabled' : ''} onclick="svcAction('${kind}', ${row.id}, 'stop-service')">Stop</button>
+                        <button class="btn-del" onclick="deleteRow('${kind}', ${idx})">✕</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateField(kind, idx, field, val) {
+            state[kind].rows[idx][field] = val;
+            renderKind(kind);
+        }
+
+        function addInstance(kind) {
+            const idx = state[kind].rows.length;
+            const models = kind === 'rig' ? (state.meta.rig_models || []) : (state.meta.rot_models || []);
+            const devs = state.meta.devices || [];
+            state[kind].rows.push({
+                id: idx,
+                model: models.length ? models[0].id : 1,
+                device: devs.length ? devs[0] : 'dummy',
+                baudrate: kind === 'rig' ? 19200 : 9600,
+                port: defaultPort(kind, idx)
+            });
+            renderKind(kind);
+        }
+
+        async function persistAll(kind, msgText) {
+            const url = kind === 'rig' ? `${API_BASE}/configui/rig` : `${API_BASE}/configui/rot`;
+            const msgEl = document.getElementById(kind === 'rig' ? 'rig-msg' : 'rot-msg');
+            const payload = normalizeRows(kind, state[kind].rows);
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+                msgEl.style.color = '#742A2A';
+                msgEl.textContent = await res.text() || 'Save failed';
+                return false;
+            }
+            const saved = normalizeRows(kind, await res.json());
+            state[kind].rows = saved.map(x => ({ ...x }));
+            state[kind].savedJson = saved.map(x => ({ ...x }));
+            msgEl.style.color = '#22543D';
+            msgEl.textContent = msgText;
+            renderKind(kind);
+            return true;
+        }
+
+        async function saveRow(kind, idx) {
+            await persistAll(kind, `Row ${idx} saved`);
+        }
+
+        async function deleteRow(kind, idx) {
+            state[kind].rows.splice(idx, 1);
+            state[kind].rows = normalizeRows(kind, state[kind].rows);
+            await persistAll(kind, 'Entry removed & saved');
+        }
+
+        async function reloadRow(kind, id) {
+            const base = kind === 'rig' ? `${API_BASE}/rigs/${id}` : `${API_BASE}/rotators/${id}`;
+            const msgEl = document.getElementById(kind === 'rig' ? 'rig-msg' : 'rot-msg');
+            try {
+                await fetch(`${base}/stop-service`, { method: 'POST' });
+                const res = await fetch(`${base}/start-service`, { method: 'POST' });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.error || 'Reload failed');
+                }
+                msgEl.style.color = '#22543D';
+                msgEl.textContent = `Instance ${id} reloaded`;
+                await syncKind(kind);
+            } catch (e) {
+                msgEl.style.color = '#742A2A';
+                msgEl.textContent = `Reload error: ${e.message}`;
+            }
+        }
+
+        async function svcAction(kind, id, action) {
+            const base = kind === 'rig' ? `${API_BASE}/rigs/${id}` : `${API_BASE}/rotators/${id}`;
+            const msgEl = document.getElementById(kind === 'rig' ? 'rig-msg' : 'rot-msg');
+            try {
+                const res = await fetch(`${base}/${action}`, { method: 'POST' });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.error || 'Action failed');
+                }
+                msgEl.style.color = '#22543D';
+                msgEl.textContent = `Instance ${id}: ${action}`;
+                await syncKind(kind);
+            } catch (e) {
+                msgEl.style.color = '#742A2A';
+                msgEl.textContent = e.message;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadSysInfo();
+            await loadMeta();
+            await Promise.all([syncKind('rig'), syncKind('rot')]);
+            setInterval(() => {
+                syncKind('rig');
+                syncKind('rot');
+            }, 5000);
+        });
+    </script>
+</body>
+</html>

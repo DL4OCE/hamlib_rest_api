@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e
 
+REAL_USER=${SUDO_USER:-$USER}
+
 if [ "$EUID" -ne 0 ]; then
   echo "Please run as root (sudo ./update_hamlib_services.sh)"
   exit 1
@@ -22,7 +24,10 @@ if [ ! -f "$JSON_FILE_ROTCTLD" ]; then
 fi
 
 cp $JSON_FILE_RIGCTLD $JSON_FILE_ROTCTLD /etc/hamlib_rest_api/
-chmod 644 /etc/hamlib_rest_api/*
+
+chown -R $REAL_USER:$REAL_USER /etc/hamlib_rest_api
+chmod 0755 /etc/hamlib_rest_api
+# chmod 644 /etc/hamlib_rest_api/*
 
 ACTIVE_SERVICES=$(systemctl list-units --all --plain --no-legend "rigctld@*" | awk '{print $1}')
 for service in $ACTIVE_SERVICES; do
@@ -55,13 +60,13 @@ fi
 for id in $TRX_IDS; do
     echo "Activating and starting service for TRX ID: $id (rigctld@$id.service)"
     systemctl enable rigctld@"$id".service
-    systemctl start rigctld@"$id".service
+    # systemctl start rigctld@"$id".service
 done
 
 for id in $ROT_IDS; do
     echo "Activating and starting service for rotator ID: $id (rotctld@$id.service)"
     systemctl enable rotctld@"$id".service
-    systemctl start rotctld@"$id".service
+    # systemctl start rotctld@"$id".service
 done
 
 echo -e "\n=== rigctld services overview ==="
